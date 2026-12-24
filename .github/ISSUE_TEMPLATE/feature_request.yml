@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest a focused improvement for AI Coach for LeetCode
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What problem does this solve?
+      description: Describe the workflow gap or friction you ran into.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe what you would like the extension to do.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Project rules
+      options:
+        - label: This does not involve crawling, sending requests to LeetCode, or automated submissions/edits.
+          required: true
+        - label: This does not bypass or weaken contest restrictions.
+          required: true

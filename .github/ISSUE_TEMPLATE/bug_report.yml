@@ -1,0 +1,61 @@
+name: Bug report
+description: Report a bug in AI Coach for LeetCode
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not paste LeetCode problem statements into issues. Use only the problem slug if needed.
+        For security issues, use GitHub private vulnerability reporting instead of a public issue.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A short description of the bug and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a LeetCode problem
+        2. Open the side panel and click ...
+        3. See error
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Chrome version, Ollama version, and active model
+      placeholder: Windows 11, Chrome 135, Ollama 0.6, gemma4:12b
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Extension version
+      placeholder: 0.1.0
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or console output
+      description: Any error shown in the side panel or extension DevTools console (optional).
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Confirmation
+      options:
+        - label: This did not occur on a LeetCode contest page.
+          required: true
+        - label: I did not include copied LeetCode problem statements.
+          required: true
