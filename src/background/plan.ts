@@ -97,13 +97,14 @@ export async function ensurePlan(
   model: string,
   signal: AbortSignal,
   onProgress: (tokens: number) => void,
+  force = false,
 ): Promise<Plan | null> {
   const lang = ctx?.lang || 'python';
   const existing = await getPlan(slug);
   if (existing && existing.lang === lang) return existing;
   if (!ctx?.question) return existing;
   const failed = failedAt.get(`${slug}:${lang}`);
-  if (failed && Date.now() - failed < RETRY_MS) return existing;
+  if (!force && failed && Date.now() - failed < RETRY_MS) return existing;
 
   onProgress(0);
   const messages: OllamaMessage[] = [
@@ -148,6 +149,7 @@ export async function ensurePlan(
       model,
       createdAt: Date.now(),
     };
+    failedAt.delete(`${slug}:${lang}`);
     await savePlan(slug, plan);
     return plan;
   } catch (e) {

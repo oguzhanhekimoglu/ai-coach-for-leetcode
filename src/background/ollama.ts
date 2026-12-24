@@ -20,14 +20,16 @@ function explain(e: unknown, status?: number, body?: string): OllamaError {
     return new OllamaError(`Model bulunamadı. Terminalde "ollama pull <model>" ile indir. (${body})`);
   }
   if (status) return new OllamaError(`Ollama hatası ${status}: ${body ?? ''}`.trim());
-  if (e instanceof DOMException && e.name === 'AbortError') return new OllamaError('Durduruldu');
+  if ((e instanceof DOMException || e instanceof Error) && e.name === 'AbortError') {
+    return new OllamaError('Durduruldu');
+  }
   return new OllamaError("Ollama'ya ulaşılamadı. Ollama uygulaması çalışıyor mu? (terminalde: ollama serve)");
 }
 
-export async function listModels(s: Settings): Promise<string[]> {
+export async function listModels(s: Settings, signal?: AbortSignal): Promise<string[]> {
   let res: Response;
   try {
-    res = await fetch(`${baseUrl(s)}/api/tags`);
+    res = await fetch(`${baseUrl(s)}/api/tags`, signal ? { signal } : undefined);
   } catch (e) {
     throw explain(e);
   }
@@ -103,6 +105,15 @@ export async function streamChat(
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buf = '';
+  const handleLine = (raw: string): boolean => {
+    const line = raw.trim();
+    if (!line) return false;
+    const j = JSON.parse(line);
+    if (j.error) throw new OllamaError(j.error);
+    if (j.message?.thinking) on.thinking();
+    if (j.message?.content) on.token(j.message.content);
+    return Boolean(j.done);
+  };
   try {
     for (;;) {
       const { value, done } = await reader.read();
@@ -110,18 +121,17 @@ export async function streamChat(
       buf += decoder.decode(value, { stream: true });
       let nl: number;
       while ((nl = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, nl).trim();
+        const line = buf.slice(0, nl);
         buf = buf.slice(nl + 1);
-        if (!line) continue;
-        const j = JSON.parse(line);
-        if (j.error) throw new OllamaError(j.error);
-        if (j.message?.thinking) on.thinking();
-        if (j.message?.content) on.token(j.message.content);
-        if (j.done) return;
+        if (handleLine(line)) return;
       }
     }
+    buf += decoder.decode();
+    if (buf.trim() && handleLine(buf)) return;
+    throw new OllamaError('Bağlantı yarıda kesildi');
   } catch (e) {
     if (e instanceof OllamaError) throw e;
+    if (e instanceof SyntaxError) throw new OllamaError('Bağlantı yarıda kesildi');
     throw explain(e);
   }
 }
