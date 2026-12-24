@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Verify tag matches package.json and manifest.json
+        run: |
+          node --input-type=module <<'EOF'
+          import { readFileSync } from 'node:fs';
+          const ref = process.env.GITHUB_REF_NAME ?? '';
+          const pkg = JSON.parse(readFileSync('package.json', 'utf8')).version;
+          const manifest = JSON.parse(readFileSync('public/manifest.json', 'utf8')).version;
+          if (!pkg || ref !== `v${pkg}` || pkg !== manifest) {
+            console.error(`Version mismatch: tag=${ref}, package.json=${pkg}, manifest.json=${manifest}`);
+            process.exit(1);
+          }
+          EOF
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/package.mjs
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" "ai-coach-for-leetcode-${version}.zip" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes

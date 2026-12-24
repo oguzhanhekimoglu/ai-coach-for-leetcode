@@ -2,3 +2,5 @@ node_modules/
 dist/
 .claude/
 *.log
+coverage
+ai-coach-for-leetcode-*.zip
