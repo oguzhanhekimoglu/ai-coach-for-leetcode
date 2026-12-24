@@ -638,7 +638,7 @@ select.skill {
   border-radius: 6px;
   padding: 2px 4px;
   margin-right: 2px;
-  max-width: 96px;
+  max-width: 128px;
 }
 button.accent {
   border-color: var(--accent);

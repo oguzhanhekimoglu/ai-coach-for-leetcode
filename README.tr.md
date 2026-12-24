@@ -9,11 +9,11 @@
 soru metinleri sahiplerine aittir.
 
 <p>
-  <img src="docs/panel-light.jpg" width="300" alt="Açık temada yan panel: hata ayıklama ipucu, kısa kod ve ipucu seviyeleri">
-  <img src="docs/panel-dark.jpg" width="300" alt="Aynı panel koyu temada">
+  <img src="docs/hint.png" width="380" alt="Açık tema: süre sınırına takılan çözüm için iki ipucu">
+  <img src="docs/build.png" width="380" alt="Koyu tema: birlikte yazalım modu, 6 adımdan 2.si">
 </p>
 
-Ekran görüntülerinde örnek veri kullanıldı.
+Görüntülerdeki cevaplar `gemma4:12b` modelinin [test senaryolarındaki](scripts/dev/scenarios.ts) değiştirilmemiş çıktısıdır.
 
 ## Nasıl çalışır?
 
@@ -61,7 +61,8 @@ ollama pull gemma4:12b
 
 ## Sınırlar
 
-- İpuçları küçük bir yerel modelden gelir ve yanlış olabilir.
+- İpuçları küçük bir yerel modelden gelir ve yanlış olabilir. Zor sorularda kodunu yanlış yorumlayabilir ya da
+  bir hatayı yanlış yaklaşım sanabilir.
 - 12B model 8 GB VRAM'e tam sığmaz, cevaplar yavaş gelir. `num_ctx` değerini düşür ya da daha küçük model seç.
 - LeetCode sayfası değişirse eklenti bozulabilir.
 
