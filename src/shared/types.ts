@@ -118,7 +118,7 @@ export const DEFAULT_SETTINGS: Settings = {
 // ---- side panel <-> background (Port "chat") ----
 export type ChatRequest =
   | { type: 'chat'; tabId: number | null; slug: string; kind: RequestKind; text?: string; retry?: boolean }
-  | { type: 'stop' };
+  | { type: 'stop'; discard?: boolean };
 
 export type ChatEvent =
   | { type: 'preparing'; tokens: number }

@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import { CodeBlock } from './components/CodeBlock';
 
 type Part = { type: 'text'; value: string } | { type: 'code'; lang: string; value: string };
 
@@ -8,8 +9,7 @@ function splitFences(text: string): Part[] {
   const parts: Part[] = [];
   const re = /```([\w+#-]*)[^\n]*\n?([\s\S]*?)(?:```|$)/g;
   let last = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) {
+  for (let m = re.exec(text); m; m = re.exec(text)) {
     if (m.index > last) parts.push({ type: 'text', value: text.slice(last, m.index) });
     parts.push({ type: 'code', lang: m[1], value: m[2].replace(/\n$/, '') });
     last = re.lastIndex;
@@ -57,13 +57,14 @@ function TextBlock({ value }: { value: string }) {
   );
 }
 
+/** Gizlenen kod bloğu açılmadan kopyalama düğmesi gösterilmez. */
 function HiddenCode({ part, reason }: { part: Extract<Part, { type: 'code' }>; reason: string }) {
   const [open, setOpen] = useState(false);
-  if (open) return <pre class="md-pre">{part.value}</pre>;
+  if (open) return <CodeBlock code={part.value} lang={part.lang} />;
   return (
     <div class="hidden-code">
       <span>🙈 {reason} — kendin denemen için gizlendi. </span>
-      <button class="link" onClick={() => setOpen(true)}>
+      <button type="button" class="link" onClick={() => setOpen(true)}>
         Yine de göster
       </button>
     </div>
@@ -79,9 +80,7 @@ export function Markdown({ text, hide }: { text: string; hide?: (code: string) =
         return reason ? (
           <HiddenCode key={i} part={p} reason={reason} />
         ) : (
-          <pre key={i} class="md-pre">
-            {p.value}
-          </pre>
+          <CodeBlock key={i} code={p.value} lang={p.lang} />
         );
       })}
     </div>

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { diagnose, hasBody, isStepDone } from '../src/background/judge';
 import { pickModel, streamChat } from '../src/background/ollama';
+import { ensurePlan } from '../src/background/plan';
 import { buildMessages, planNotes, suggestTrack } from '../src/background/prompts';
 import { prepareTurn } from '../src/background/turn';
 import { emptyConversation } from '../src/shared/storage';
@@ -185,5 +186,58 @@ describe('streamChat', () => {
 
   it('surfaces errors sent mid-stream', async () => {
     await expect(run(['{"error":"boom"}\n'])).rejects.toThrow('boom');
+  });
+
+  it('processes a final line without a trailing newline', async () => {
+    const { out } = await run(['{"message":{"content":"Selam"}}\n{"message":{"content":"!"},"done":true}']);
+    expect(out).toBe('Selam!');
+  });
+
+  it('fails when the stream ends without a done:true line', async () => {
+    await expect(run(['{"message":{"content":"Yarım"}}\n'])).rejects.toThrow('Bağlantı yarıda kesildi');
+    await expect(run(['{"message":{"content":"Yarım"}}'])).rejects.toThrow('Bağlantı yarıda kesildi');
+    await expect(run([])).rejects.toThrow('Bağlantı yarıda kesildi');
+  });
+});
+
+describe('ensurePlan cooldown', () => {
+  it('respects failure cooldown unless force is true', async () => {
+    const store = new Map<string, unknown>();
+    vi.stubGlobal('chrome', {
+      storage: {
+        local: {
+          get: async (k: string) => (store.has(k) ? { [k]: store.get(k) } : {}),
+          set: async (items: Record<string, unknown>) => {
+            for (const [k, v] of Object.entries(items)) store.set(k, v);
+          },
+          remove: async () => {},
+        },
+      },
+    });
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('{"message":{"content":"not-json"},"done":true}\n'))
+      .mockResolvedValueOnce(
+        new Response(`${JSON.stringify({ message: { content: JSON.stringify(plan) }, done: true })}\n`),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const slug = 'plan-cooldown-test';
+    const first = await ensurePlan(slug, ctx, DEFAULT_SETTINGS, 'm', signal, () => {});
+    expect(first).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Bekleme süresinde tekrar çağırmak ağa gitmez.
+    const cooled = await ensurePlan(slug, ctx, DEFAULT_SETTINGS, 'm', signal, () => {});
+    expect(cooled).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // force=true bekleme süresini atlar ve planı üretir.
+    const forced = await ensurePlan(slug, ctx, DEFAULT_SETTINGS, 'm', signal, () => {}, true);
+    expect(forced).not.toBeNull();
+    expect(forced!.approach_name).toBe('hash map');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    warnSpy.mockRestore();
   });
 });
