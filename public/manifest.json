@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "AI Coach for LeetCode (unofficial)",
+  "version": "0.1.0",
+  "description": "Yerel Ollama modeliyle kademeli ipucu veren koç. Resmî değildir, LeetCode ile bağlantısı yoktur.",
+  "permissions": ["storage", "sidePanel", "declarativeNetRequest"],
+  "host_permissions": [
+    "https://leetcode.com/*",
+    "http://localhost:*/*",
+    "http://127.0.0.1:*/*"
+  ],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "side_panel": { "default_path": "sidepanel/index.html" },
+  "action": { "default_title": "AI Coach for LeetCode" },
+  "content_scripts": [
+    {
+      "matches": ["https://leetcode.com/*"],
+      "exclude_matches": ["https://leetcode.com/contest/*"],
+      "js": ["main-world.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://leetcode.com/*"],
+      "exclude_matches": ["https://leetcode.com/contest/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

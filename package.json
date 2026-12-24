@@ -1,0 +1,30 @@
+{
+  "name": "ai-coach-for-leetcode",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unofficial Chrome extension that gives step-by-step LeetCode hints from a local Ollama model",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oguzhanhekimoglu/ai-coach-for-leetcode.git"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "scenarios": "node scripts/dev/run-scenarios.mjs"
+  },
+  "dependencies": {
+    "preact": "^11.2.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.9",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.0.2",
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
+  }
+}
