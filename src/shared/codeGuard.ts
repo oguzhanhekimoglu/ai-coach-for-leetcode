@@ -1,13 +1,23 @@
-import { MAX_HINT_LEVEL, SKILLS, Skill, SOLUTION_LEVEL } from './types';
+import { MAX_HINT_LEVEL, SKILLS, type Skill, SOLUTION_LEVEL } from './types';
 
 const norm = (l: string) => l.replace(/\s+/g, '').replace(/[;{}]/g, '');
 const trivial = (l: string) => l.length <= 4 || /^(else:?|pass|return|break|continue|\)|\]|end)$/.test(l);
 
 /** Referans çözümün anlamlı satırlarının ne kadarı bu kod bloğunda var (0..1). */
 export function solutionOverlap(block: string, solution: string): number {
-  const sol = new Set(solution.split('\n').map(norm).filter((l) => !trivial(l)));
+  const sol = new Set(
+    solution
+      .split('\n')
+      .map(norm)
+      .filter((l) => !trivial(l)),
+  );
   if (sol.size < 3) return 0;
-  const blk = new Set(block.split('\n').map(norm).filter((l) => !trivial(l)));
+  const blk = new Set(
+    block
+      .split('\n')
+      .map(norm)
+      .filter((l) => !trivial(l)),
+  );
   let hit = 0;
   for (const l of sol) if (blk.has(l)) hit++;
   return hit / sol.size;

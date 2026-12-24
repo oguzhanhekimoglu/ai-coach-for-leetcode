@@ -1,10 +1,10 @@
 import { getConversation, getSettings, isSettingsChange, saveConversation } from '../shared/storage';
 import { cleanAnswer } from '../shared/tags';
 import {
-  ChatEvent,
-  ChatMessage,
-  ChatRequest,
-  PageContext,
+  type ChatEvent,
+  type ChatMessage,
+  type ChatRequest,
+  type PageContext,
   TRACKS,
 } from '../shared/types';
 import { isContestUrl } from '../shared/url';
@@ -113,7 +113,15 @@ async function handleChat(
   if (kind === 'build_start' && !plan?.steps.length) {
     throw new Error('Birlikte yazma için soru analizi gerekiyor ama oluşturulamadı. Tekrar dene.');
   }
-  const { messages, track, level, inBuild } = await prepareTurn({ conv, kind, ctx, plan, settings, model, signal });
+  const { messages, track, level, inBuild } = await prepareTurn({
+    conv,
+    kind,
+    ctx,
+    plan,
+    settings,
+    model,
+    signal,
+  });
 
   post({ type: 'start', model });
   let raw = '';

@@ -1,4 +1,4 @@
-import { HealthResult, Settings } from '../shared/types';
+import type { HealthResult, Settings } from '../shared/types';
 
 export interface OllamaMessage {
   role: 'system' | 'user' | 'assistant';
@@ -54,7 +54,12 @@ export async function health(s: Settings): Promise<HealthResult> {
       return { ok: false, models, activeModel, error: 'Kurulu model yok. Terminalde: ollama pull gemma4' };
     }
     if (s.model && !models.includes(s.model)) {
-      return { ok: false, models, activeModel, error: `"${s.model}" kurulu değil. Ayarlardan başka model seç veya indir.` };
+      return {
+        ok: false,
+        models,
+        activeModel,
+        error: `"${s.model}" kurulu değil. Ayarlardan başka model seç veya indir.`,
+      };
     }
     return { ok: true, models, activeModel };
   } catch (e) {

@@ -3,7 +3,7 @@
  * script'inden kod/sonuç alır ve side panel/background'a bağlam sağlar.
  */
 import { getLastResult, saveLastResult } from '../shared/storage';
-import { PageContext, QuestionInfo, RunResult, SRC_CS, SRC_MAIN } from '../shared/types';
+import { type PageContext, type QuestionInfo, type RunResult, SRC_CS, SRC_MAIN } from '../shared/types';
 import { slugFromUrl } from '../shared/url';
 import { readQuestion } from './question';
 

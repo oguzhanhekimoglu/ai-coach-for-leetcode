@@ -1,6 +1,6 @@
 /** Kısa, yapılandırılmış ön kararlar. Küçük model tek işe odaklanınca çok daha güvenilir. */
-import { PageContext, Plan, Settings, Track, TRACK_IDS } from '../shared/types';
-import { OllamaMessage, streamChat } from './ollama';
+import { type PageContext, type Plan, type Settings, TRACK_IDS, type Track } from '../shared/types';
+import { type OllamaMessage, streamChat } from './ollama';
 import { suggestTrack } from './prompts';
 
 async function askJson<T>(
@@ -11,11 +11,18 @@ async function askJson<T>(
   signal: AbortSignal,
 ): Promise<T | null> {
   let out = '';
-  await streamChat(s, model, messages, signal, { token: (t) => (out += t), thinking: () => {} }, {
-    format,
-    temperature: 0,
-    numPredict: 200,
-  });
+  await streamChat(
+    s,
+    model,
+    messages,
+    signal,
+    { token: (t) => (out += t), thinking: () => {} },
+    {
+      format,
+      temperature: 0,
+      numPredict: 200,
+    },
+  );
   try {
     return JSON.parse(out) as T;
   } catch {

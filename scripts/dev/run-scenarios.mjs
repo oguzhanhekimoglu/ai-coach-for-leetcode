@@ -1,9 +1,10 @@
 // Prompt senaryolarını gerçek bir Ollama modeliyle çalıştırır: npm run scenarios
-import { build } from 'esbuild';
+
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
 
 const dir = mkdtempSync(join(tmpdir(), 'coach-'));
 const outfile = join(dir, 'scenarios.mjs');

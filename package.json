@@ -14,13 +14,19 @@
     "watch": "node scripts/build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "scenarios": "node scripts/dev/run-scenarios.mjs"
+    "scenarios": "node scripts/dev/run-scenarios.mjs",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "coverage": "vitest run --coverage"
   },
   "dependencies": {
     "preact": "^11.2.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@testing-library/preact": "^3.2.6",
     "@types/chrome": "^0.3.9",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",

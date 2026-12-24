@@ -117,7 +117,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 // ---- side panel <-> background (Port "chat") ----
 export type ChatRequest =
-  | { type: 'chat'; tabId: number | null; slug: string; kind: RequestKind; text?: string }
+  | { type: 'chat'; tabId: number | null; slug: string; kind: RequestKind; text?: string; retry?: boolean }
   | { type: 'stop' };
 
 export type ChatEvent =
@@ -127,6 +127,9 @@ export type ChatEvent =
   | { type: 'token'; text: string }
   | { type: 'done' }
   | { type: 'error'; message: string };
+
+/** Port üzerinden giden biçim: cevap hangi soruya aitse onun slug'ını taşır. */
+export type ChatEnvelope = ChatEvent & { slug: string };
 
 export interface HealthResult {
   ok: boolean;

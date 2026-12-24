@@ -27,10 +27,18 @@ describe('readQuestion', () => {
   });
 
   it('falls back to data embedded in the page', () => {
-    const question = { titleSlug: 'x', questionFrontendId: '9', title: 'X', difficulty: 'Hard', content: '<p>Hi</p>' };
+    const question = {
+      titleSlug: 'x',
+      questionFrontendId: '9',
+      title: 'X',
+      difficulty: 'Hard',
+      content: '<p>Hi</p>',
+    };
     const el = document.createElement('div');
     el.id = '__NEXT_DATA__';
-    el.textContent = JSON.stringify({ props: { pageProps: { dehydratedState: { queries: [{ state: { data: { question } } }] } } } });
+    el.textContent = JSON.stringify({
+      props: { pageProps: { dehydratedState: { queries: [{ state: { data: { question } } }] } } },
+    });
     document.body.append(el);
     expect(readQuestion(document, 'x')).toMatchObject({ id: '9', content: 'Hi' });
     expect(readQuestion(document, 'y')).toBeNull();

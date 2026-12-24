@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getSettings, saveSettings } from '../shared/storage';
-import { DEFAULT_SETTINGS, HealthResult, Settings } from '../shared/types';
+import { DEFAULT_SETTINGS, type HealthResult, type Settings } from '../shared/types';
 
 export function SettingsView({ health, onClose }: { health: HealthResult | null; onClose: () => void }) {
   const [s, setS] = useState<Settings | null>(null);
@@ -74,8 +74,8 @@ export function SettingsView({ health, onClose }: { health: HealthResult | null;
           Derin soru analizi
         </span>
         <small>
-          Gizli analizde modelin düşünme modunu açar. Zor sorularda daha doğru, ama analiz birkaç dakika sürebilir.
-          Ayarı değiştirdikten sonra mevcut analizi 🗑 ile silmen gerekir.
+          Gizli analizde modelin düşünme modunu açar. Zor sorularda daha doğru, ama analiz birkaç dakika
+          sürebilir. Ayarı değiştirdikten sonra mevcut analizi 🗑 ile silmen gerekir.
         </small>
       </label>
 

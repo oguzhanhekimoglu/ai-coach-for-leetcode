@@ -1,14 +1,14 @@
 import {
-  Conversation,
-  PageContext,
-  Plan,
-  RequestKind,
-  Settings,
+  type Conversation,
+  type PageContext,
+  type Plan,
+  type RequestKind,
+  type Settings,
   SOLUTION_LEVEL,
-  Track,
+  type Track,
 } from '../shared/types';
 import { diagnose, isStepDone } from './judge';
-import { OllamaMessage } from './ollama';
+import type { OllamaMessage } from './ollama';
 import { buildMessages, clampLevel } from './prompts';
 
 export interface TurnInput {

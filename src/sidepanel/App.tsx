@@ -15,16 +15,16 @@ import {
 } from '../shared/storage';
 import { cleanAnswer } from '../shared/tags';
 import {
-  ChatEvent,
-  ChatRequest,
-  Conversation,
-  HealthResult,
+  type ChatEvent,
+  type ChatRequest,
+  type Conversation,
+  type HealthResult,
   MAX_HINT_LEVEL,
-  PageContext,
-  Plan,
-  RequestKind,
-  Skill,
+  type PageContext,
+  type Plan,
+  type RequestKind,
   SKILLS,
+  type Skill,
   TRACKS,
 } from '../shared/types';
 import { isContestUrl, slugFromUrl } from '../shared/url';
@@ -143,7 +143,10 @@ export function App() {
         setStream((s) => (s ? { ...s, thinking: true } : s));
         break;
       case 'token':
-        setStream((s) => ({ ...(s ?? { thinking: false, preparing: null }), text: (s?.text ?? '') + e.text }));
+        setStream((s) => ({
+          ...(s ?? { thinking: false, preparing: null }),
+          text: (s?.text ?? '') + e.text,
+        }));
         break;
       case 'done':
       case 'error': {
@@ -239,7 +242,9 @@ export function App() {
           </select>
           <span
             class={`dot ${health?.ok ? 'on' : 'off'}`}
-            title={health?.ok ? `Ollama bağlı · ${health.activeModel}` : health?.error ?? 'Kontrol ediliyor…'}
+            title={
+              health?.ok ? `Ollama bağlı · ${health.activeModel}` : (health?.error ?? 'Kontrol ediliyor…')
+            }
           />
           {tab.slug && (conv.messages.length > 0 || plan) && (
             <button
@@ -271,7 +276,9 @@ export function App() {
       {tab.contest ? (
         <div class="empty">
           <p>🔒 Yarışma sayfasında koç kapalı.</p>
-          <small>LeetCode, yarışma sırasında dış yardım kullanımını yasaklıyor. Yarışma bitince görüşürüz!</small>
+          <small>
+            LeetCode, yarışma sırasında dış yardım kullanımını yasaklıyor. Yarışma bitince görüşürüz!
+          </small>
         </div>
       ) : !tab.slug ? (
         <div class="empty">
@@ -301,7 +308,8 @@ export function App() {
                   {skill === 'beginner' && (
                     <>
                       <br />
-                      Kod yazmakta zorlanıyorsan <b>🧱 Birlikte yazalım</b> ile çözümü adım adım beraber yazalım.
+                      Kod yazmakta zorlanıyorsan <b>🧱 Birlikte yazalım</b> ile çözümü adım adım beraber
+                      yazalım.
                     </>
                   )}
                 </small>
@@ -419,7 +427,10 @@ export function App() {
               }}
             />
             {busy ? (
-              <button class="danger" onClick={() => portRef.current?.postMessage({ type: 'stop' } as ChatRequest)}>
+              <button
+                class="danger"
+                onClick={() => portRef.current?.postMessage({ type: 'stop' } as ChatRequest)}
+              >
                 Durdur
               </button>
             ) : (
