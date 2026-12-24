@@ -12,6 +12,13 @@
 **Unofficial.** Not affiliated with or endorsed by LeetCode. "LeetCode" and all problem statements belong to
 their owner. The interface and the hints are in Turkish.
 
+<p>
+  <img src="docs/panel-light.jpg" width="300" alt="The side panel in light mode with a debugging hint, a short code snippet and the hint ladder">
+  <img src="docs/panel-dark.jpg" width="300" alt="The same panel in dark mode">
+</p>
+
+Screenshots use sample data.
+
 ## How it works
 
 1. **Hidden analysis.** On your first request, the model solves the problem once and stores a plan: the key
@@ -28,7 +35,8 @@ their owner. The interface and the hints are in Turkish.
    The full solution is shown only after you confirm.
 
 It also has three skill levels (beginner, intermediate, advanced) and a **write it together** mode that builds
-the solution in small steps and checks your code after each one.
+the solution in small steps and checks your code after each one. Chats are kept per problem and can be exported as
+Markdown.
 
 ## Install
 
@@ -60,9 +68,9 @@ By default the newest installed local `gemma` model is used. You can pick anothe
 
 ## Privacy
 
-The problem, your code and your results go to the Ollama address in the settings, which is `localhost` by
-default. Chats are stored in the browser. There is no analytics and no backend. If you choose an Ollama
-`cloud` model yourself, Ollama sends the prompt to its servers.
+The problem, your code and your results go to Ollama on your own machine; the settings accept only `localhost` and
+`127.0.0.1`. Chats are stored in the browser and can be deleted in the settings. There is no analytics and no backend. If you choose an Ollama
+`cloud` model yourself, Ollama sends the prompt to its servers. Details: [PRIVACY.md](PRIVACY.md).
 
 ## Limitations
 
@@ -76,8 +84,10 @@ default. Chats are stored in the browser. There is no analytics and no backend. 
 ```console
 npm run watch       # rebuild on change
 npm run typecheck
+npm run lint
 npm test
-npm run scenarios   # run the prompts against a real model (MODEL=... to change it)
+npm run package     # zip dist/ for a release
+npm run scenarios   # run the prompts against a real model (MODEL=... to change it, `-- hard` for a hard C++ problem)
 ```
 
 | Path | Role |
@@ -86,6 +96,8 @@ npm run scenarios   # run the prompts against a real model (MODEL=... to change 
 | `src/background/` | Ollama client, hidden plan, prompts and chat flow |
 | `src/sidepanel/` | Preact interface |
 | `src/shared/` | Types, storage, contest lock and the filter that hides spoiler code |
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md) and [SECURITY.md](SECURITY.md).
 
 ## License
 

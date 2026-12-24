@@ -179,6 +179,21 @@ function defaultOllamaFetch(answer = 'Somut bir ipucu.') {
     if (props?.solution_code) {
       return ndjsonResponse([{ message: { content: JSON.stringify(samplePlan) }, done: true }]);
     }
+    if (props?.steps) {
+      return ndjsonResponse([
+        {
+          message: {
+            content: JSON.stringify({
+              steps: [
+                { goal: 'Create map', end_line: 1 },
+                { goal: 'Return answer', end_line: 2 },
+              ],
+            }),
+          },
+          done: true,
+        },
+      ]);
+    }
     if (props?.track) {
       return ndjsonResponse([{ message: { content: JSON.stringify({ track: 'approach' }) }, done: true }]);
     }
@@ -274,6 +289,69 @@ describe('registerChatPort and ChatEnvelope (a, e)', () => {
     send({ type: 'stop' });
 
     await vi.waitFor(() => expect(posted).toEqual([{ type: 'done', slug: 'two-sum' }]));
+  });
+
+  it('discards streamed partial text on stop with discard:true and posts done', async () => {
+    env.setContext(makeCtx('two-sum'));
+    await savePlan('two-sum', samplePlan);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/api/tags')) {
+          return new Response(JSON.stringify({ models: [{ name: 'gemma4:12b' }] }));
+        }
+        const body = JSON.parse(String(init?.body ?? '{}'));
+        if (body.format?.properties?.track) {
+          return ndjsonResponse([
+            { message: { content: JSON.stringify({ track: 'approach' }) }, done: true },
+          ]);
+        }
+        return abortableStreamResponse(init?.signal, 'Kısmi cevap');
+      }),
+    );
+    registerChatPort();
+
+    const { posted, send } = env.connectPort('chat');
+    send({ type: 'chat', tabId: 1, slug: 'two-sum', kind: 'ask', text: 'Sorum' });
+    await vi.waitFor(() => expect(posted.some((e) => e.type === 'token')).toBe(true));
+    send({ type: 'stop', discard: true });
+
+    await vi.waitFor(() => expect(posted.at(-1)).toEqual({ type: 'done', slug: 'two-sum' }));
+    expect(posted.some((e) => e.type === 'error')).toBe(false);
+    const conv = await getConversation('two-sum');
+    expect(conv.messages).toHaveLength(1);
+    expect(conv.messages[0].role).toBe('user');
+  });
+
+  it('keeps saving streamed partial text on a normal stop without discard', async () => {
+    env.setContext(makeCtx('two-sum'));
+    await savePlan('two-sum', samplePlan);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/api/tags')) {
+          return new Response(JSON.stringify({ models: [{ name: 'gemma4:12b' }] }));
+        }
+        const body = JSON.parse(String(init?.body ?? '{}'));
+        if (body.format?.properties?.track) {
+          return ndjsonResponse([
+            { message: { content: JSON.stringify({ track: 'approach' }) }, done: true },
+          ]);
+        }
+        return abortableStreamResponse(init?.signal, 'Kısmi cevap');
+      }),
+    );
+    registerChatPort();
+
+    const { posted, send } = env.connectPort('chat');
+    send({ type: 'chat', tabId: 1, slug: 'two-sum', kind: 'ask', text: 'Sorum' });
+    await vi.waitFor(() => expect(posted.some((e) => e.type === 'token')).toBe(true));
+    send({ type: 'stop' });
+
+    await vi.waitFor(() => expect(posted.at(-1)).toEqual({ type: 'done', slug: 'two-sum' }));
+    expect(posted.some((e) => e.type === 'error')).toBe(false);
+    const conv = await getConversation('two-sum');
+    expect(conv.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'Kısmi cevap', stopped: true });
   });
 });
 
@@ -517,6 +595,21 @@ describe('retry handling (d)', () => {
           if (planCalls === 1) return ndjsonResponse([{ message: { content: 'invalid' }, done: true }]);
           return ndjsonResponse([{ message: { content: JSON.stringify(samplePlan) }, done: true }]);
         }
+        if (body.format?.properties?.steps) {
+          return ndjsonResponse([
+            {
+              message: {
+                content: JSON.stringify({
+                  steps: [
+                    { goal: 'Create map', end_line: 1 },
+                    { goal: 'Return answer', end_line: 2 },
+                  ],
+                }),
+              },
+              done: true,
+            },
+          ]);
+        }
         if (body.format?.properties?.track) {
           return ndjsonResponse([
             { message: { content: JSON.stringify({ track: 'approach' }) }, done: true },
@@ -683,5 +776,29 @@ describe('re-reading page context after plan generation (g)', () => {
     );
 
     expect(calls).toBe(1);
+  });
+});
+
+describe('empty answer handling', () => {
+  it('throws when the model returns an empty answer without abort', async () => {
+    env.setContext(makeCtx('two-sum'));
+    await savePlan('two-sum', samplePlan);
+    vi.stubGlobal('fetch', defaultOllamaFetch('   '));
+
+    const events: ChatEnvelope[] = [];
+    await expect(
+      handleChat(
+        { type: 'chat', tabId: 1, slug: 'two-sum', kind: 'ask', text: 'Sorum' },
+        (e) => {
+          events.push(e);
+        },
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow('Model boş cevap verdi. Tekrar dene.');
+
+    expect(events.some((e) => e.type === 'done')).toBe(false);
+    const conv = await getConversation('two-sum');
+    expect(conv.messages).toHaveLength(1);
+    expect(conv.messages[0].role).toBe('user');
   });
 });

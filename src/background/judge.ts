@@ -32,6 +32,10 @@ async function askJson<T>(
 
 const squash = (s: string) => s.replace(/\s+/g, '');
 
+/** Kod satırının sınıf/fonksiyon imzası ya da bildirim olup olmadığını tanır. */
+export const SIGNATURE_RE =
+  /^(class|public:|private:|def|func|fn|impl|public|private|var \w+ = function|function|struct|import|from|#include|using|package|object|@)/;
+
 /** Kod imzadan ibaretse (gövde yok) yaklaşım aşamasındayız; modele sormaya gerek yok. */
 export function hasBody(code: string | null | undefined): boolean {
   if (!code) return false;
@@ -40,9 +44,7 @@ export function hasBody(code: string | null | undefined): boolean {
     .split('\n')
     .map((l) => l.replace(/(\/\/|#(?!include)).*$/, '').trim())
     .filter((l) => l && !/^[{}()[\];]+$/.test(l) && l !== 'pass');
-  const signature =
-    /^(class|public:|private:|def|func|fn|impl|public|private|var \w+ = function|function|struct|import|from|#include|using|package|object|@)/;
-  return lines.some((l) => !signature.test(l));
+  return lines.some((l) => !SIGNATURE_RE.test(l));
 }
 
 export async function diagnose(
@@ -67,7 +69,8 @@ export async function diagnose(
         content: `Classify where a student is stuck on a coding problem.
 - approach: the code is barely started, or its overall idea cannot solve the problem even if small bugs are fixed.
 - debug: the overall idea can produce correct answers (even if slow, even if different from the reference) but the code has a bug or is unfinished.
-- optimize: the code gives correct answers but is too slow for the constraints.`,
+- optimize: the code gives correct answers but is too slow for the constraints.
+When the last result is Wrong Answer and the code is a complete attempt that returns a value, choose debug unless the idea cannot be repaired by changing a few lines.`,
       },
       {
         role: 'user',

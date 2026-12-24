@@ -114,7 +114,7 @@ export function HintBar({ slug, conv, skill, busy, onSend, onExitBuild }: HintBa
             )}
           </div>
           {confirmSolution && (
-            <div class="confirm" role="region" aria-label="Tam çözüm onayı">
+            <section class="confirm" aria-label="Tam çözüm onayı">
               <span>Tam çözüm gösterilsin mi? Bir ipucu daha çoğu zaman yeter.</span>
               <button
                 type="button"
@@ -131,7 +131,7 @@ export function HintBar({ slug, conv, skill, busy, onSend, onExitBuild }: HintBa
               <button ref={cancelBtnRef} type="button" onClick={() => setConfirmSolution(false)}>
                 Vazgeç
               </button>
-            </div>
+            </section>
           )}
         </>
       )}

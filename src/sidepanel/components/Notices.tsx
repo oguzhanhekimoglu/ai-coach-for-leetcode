@@ -1,7 +1,7 @@
 export function OllamaSetupNotice({ error, onRetry }: { error?: string; onRetry: () => void }) {
   return (
     <div class="card error" role="alert">
-      <strong>Ollama'ya bağlanılamıyor</strong>
+      <strong>Ollama hazır değil</strong>
       {error && <p class="notice-err">{error}</p>}
       <ol class="setup-steps">
         <li>Ollama'yı kur ve başlat</li>

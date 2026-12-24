@@ -3,16 +3,16 @@ import type { QuestionInfo } from '../shared/types';
 
 export function htmlToText(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  doc.querySelectorAll('sup').forEach((el) => el.replaceWith(`^${el.textContent}`));
-  doc.querySelectorAll('br').forEach((el) => el.replaceWith('\n'));
-  doc.querySelectorAll('li').forEach((el) => {
+  for (const el of doc.querySelectorAll('sup')) el.replaceWith(`^${el.textContent}`);
+  for (const el of doc.querySelectorAll('br')) el.replaceWith('\n');
+  for (const el of doc.querySelectorAll('li')) {
     el.prepend('- ');
     el.append('\n');
-  });
-  doc.querySelectorAll('p, pre, div, ul, ol').forEach((el) => el.append('\n'));
-  doc.querySelectorAll('code').forEach((el) => {
+  }
+  for (const el of doc.querySelectorAll('p, pre, div, ul, ol')) el.append('\n');
+  for (const el of doc.querySelectorAll('code')) {
     if (el.parentElement?.tagName !== 'PRE') el.replaceWith(`\`${el.textContent}\``);
-  });
+  }
   return (doc.body.textContent ?? '')
     .replace(/\u00a0/g, ' ')
     .replace(/\n{3,}/g, '\n\n')

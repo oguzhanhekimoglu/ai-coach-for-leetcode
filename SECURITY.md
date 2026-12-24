@@ -16,7 +16,8 @@ versions, and the expected impact.
 - By default, the extension sends requests only to `http://localhost:11434` (`/api/tags` and `/api/chat`).
 - Manifest `host_permissions` cover `https://leetcode.com/*`, `http://localhost:*/*`, and
   `http://127.0.0.1:*/*`.
-- If you change the Ollama URL to a remote host or select an Ollama cloud model, prompts (problem text,
+- The settings accept only `http://localhost` and `http://127.0.0.1` addresses. If you select an Ollama cloud
+  model, prompts (problem text,
   your code, Run/Submit results, and chat history) leave your machine.
 - Model responses are treated as untrusted text and rendered through a custom Preact Markdown component
   without `dangerouslySetInnerHTML`.

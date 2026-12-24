@@ -1,29 +1,7 @@
-// chrome.storage mock
-import { readFileSync } from 'node:fs';
-
-// PLAN_FILE verilirse kayıtlı plan kullanılır, analiz atlanır (hızlı tekrar için)
-const mem: Record<string, unknown> = process.env.PLAN_FILE
-  ? { 'plan:two-sum': JSON.parse(readFileSync(process.env.PLAN_FILE, 'utf8')) }
-  : {};
-(globalThis as any).chrome = {
-  storage: {
-    local: {
-      get: async (k: string | string[]) =>
-        Object.fromEntries((Array.isArray(k) ? k : [k]).map((x) => [x, mem[x]])),
-      set: async (o: Record<string, unknown>) => Object.assign(mem, o),
-      remove: async () => {},
-    },
-  },
-};
-
-import { streamChat } from '../../src/background/ollama';
-import { ensurePlan } from '../../src/background/plan';
-import { prepareTurn } from '../../src/background/turn';
 import { emptyConversation } from '../../src/shared/storage';
-import { cleanAnswer } from '../../src/shared/tags';
-import { DEFAULT_SETTINGS, type PageContext, type RequestKind, type Skill } from '../../src/shared/types';
+import type { PageContext } from '../../src/shared/types';
+import { makePlan, turn } from './harness';
 
-const MODEL = process.env.MODEL ?? 'gemma4:12b';
 const question = {
   id: '1',
   title: 'Two Sum',
@@ -48,48 +26,7 @@ const ctx = (code: string, lastResult: any = null): PageContext => ({
   lastResult,
 });
 
-async function turn(
-  label: string,
-  c: PageContext,
-  conv: any,
-  kind: RequestKind,
-  skill: Skill,
-  text?: string,
-) {
-  const settings = { ...DEFAULT_SETTINGS, skill };
-  const ac = new AbortController();
-  const t0 = Date.now();
-  const plan = await ensurePlan('two-sum', c, settings, MODEL, ac.signal, () => {});
-  conv.messages.push({ role: 'user', content: text ?? kind, kind, level: 0, ts: 0 });
-  const { messages, track, level, inBuild } = await prepareTurn({
-    conv,
-    kind,
-    ctx: c,
-    plan,
-    settings,
-    model: MODEL,
-    signal: ac.signal,
-  });
-  let raw = '';
-  await streamChat(settings, MODEL, messages, ac.signal, { token: (x) => (raw += x), thinking: () => {} });
-  if (kind === 'hint') conv.levels[track] = level;
-  conv.track = track;
-  conv.messages.push({ role: 'assistant', content: cleanAnswer(raw), level, track, build: inBuild, ts: 0 });
-  console.log(
-    `\n========== ${label} [${skill}, ${kind}] ${((Date.now() - t0) / 1000).toFixed(0)}s → ${track} ${level} build=${JSON.stringify(conv.build)}\n${cleanAnswer(raw)}`,
-  );
-}
-
-const t0 = Date.now();
-const plan = await ensurePlan(
-  'two-sum',
-  ctx(STARTER),
-  DEFAULT_SETTINGS,
-  MODEL,
-  new AbortController().signal,
-  () => {},
-);
-console.log(`PLAN (${((Date.now() - t0) / 1000).toFixed(0)}s):`, JSON.stringify(plan, null, 1));
+const plan = await makePlan(ctx(STARTER));
 
 // 1) Yeni başlayan, boş kod, iki ipucu
 let conv: any = emptyConversation();
@@ -122,10 +59,10 @@ if (!plan) throw new Error('plan yok');
 const code1 = plan.steps[0].code;
 const step1 = code1.includes('class ')
   ? code1
-  : STARTER.trimEnd() + '\n        ' + code1.split('\n').join('\n        ');
-console.log('S4 kod:\n' + step1);
+  : `${STARTER.trimEnd()}\n        ${code1.split('\n').join('\n        ')}`;
+console.log(`S4 kod:\n${step1}`);
 await turn('S4b adım yazılmadı (eksik beklenir)', ctx(STARTER), conv, 'build_check', 'beginner');
 await turn('S4c adım yazıldı (tamam beklenir)', ctx(step1), conv, 'build_check', 'beginner');
-const other = STARTER.trimEnd() + '\n        gorulenler = dict()';
+const other = `${STARTER.trimEnd()}\n        gorulenler = dict()`;
 conv.build = { step: 0, total: plan.steps.length };
 await turn('S4d farklı isimle yazıldı (ilerlemeli)', ctx(other), conv, 'build_check', 'beginner');

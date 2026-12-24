@@ -119,11 +119,12 @@ export async function streamChat(
       const { value, done } = await reader.read();
       if (done) break;
       buf += decoder.decode(value, { stream: true });
-      let nl: number;
-      while ((nl = buf.indexOf('\n')) >= 0) {
+      let nl = buf.indexOf('\n');
+      while (nl >= 0) {
         const line = buf.slice(0, nl);
         buf = buf.slice(nl + 1);
         if (handleLine(line)) return;
+        nl = buf.indexOf('\n');
       }
     }
     buf += decoder.decode();

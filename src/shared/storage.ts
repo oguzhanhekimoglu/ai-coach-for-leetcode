@@ -31,19 +31,19 @@ export function emptyConversation(): Conversation {
 }
 
 /** Eski sürümün kayıtlarını ({hintLevel}) da okuyabilmek için. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function normalizeConversation(raw: any): Conversation {
+export function normalizeConversation(raw: unknown): Conversation {
   const c = emptyConversation();
-  if (!raw) return c;
-  const levels = { ...c.levels, ...(raw.levels ?? {}) };
-  if (raw.levels == null && typeof raw.hintLevel === 'number') levels.approach = Math.min(raw.hintLevel, 3);
+  if (!raw || typeof raw !== 'object') return c;
+  const r = raw as Partial<Conversation> & { hintLevel?: unknown };
+  const levels = { ...c.levels, ...(r.levels ?? {}) };
+  if (r.levels == null && typeof r.hintLevel === 'number') levels.approach = Math.min(r.hintLevel, 3);
   return {
-    messages: raw.messages ?? [],
-    track: raw.track ?? 'approach',
+    messages: r.messages ?? [],
+    track: r.track ?? 'approach',
     levels,
-    build: raw.build ?? null,
-    solutionShown: raw.solutionShown ?? raw.hintLevel === 4,
-    updatedAt: raw.updatedAt ?? Date.now(),
+    build: r.build ?? null,
+    solutionShown: r.solutionShown ?? r.hintLevel === 4,
+    updatedAt: r.updatedAt ?? Date.now(),
   };
 }
 
