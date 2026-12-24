@@ -1,7 +1,7 @@
 // dist/ içeriğini ek npm bağımlılığı olmadan sürüm numaralı zip arşivine paketler.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -26,13 +26,10 @@ const zipPath = resolve(root, zipName);
 rmSync(zipPath, { force: true });
 
 if (process.platform === 'win32') {
-  // Yolları kabuk dizgisine gömmemek için ortam değişkeniyle aktarılır.
-  const psCommand =
-    'Compress-Archive -LiteralPath (Get-ChildItem -LiteralPath $env:LCAI_DIST).FullName ' +
-    '-DestinationPath $env:LCAI_OUT -Force';
-  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psCommand], {
+  // Compress-Archive yollara ters eğik çizgi yazıyor; Windows'un kendi tar'ı doğru zip üretir.
+  const tar = resolve(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
+  execFileSync(tar, ['-a', '-c', '-f', zipPath, '-C', distDir, ...readdirSync(distDir)], {
     stdio: 'inherit',
-    env: { ...process.env, LCAI_DIST: distDir, LCAI_OUT: zipPath },
   });
 } else {
   execFileSync('zip', ['-r', '-q', zipPath, '.'], {
