@@ -72,7 +72,7 @@ Bu sözlük, her kapanan parantezin hangi açılışla eşleşmesi gerektiğini 
 
 KÖTÜ cevap (ASLA böyle yazma): "Parantezlerin doğru eşleştiğinden emin ol ve edge case'leri düşün."`;
 
-const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '\n…(kısaltıldı)' : s);
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}\n…(kısaltıldı)` : s);
 
 function questionBlock(ctx: PageContext | null): string {
   const q = ctx?.question;

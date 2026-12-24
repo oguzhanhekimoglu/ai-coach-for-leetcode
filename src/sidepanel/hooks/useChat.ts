@@ -93,6 +93,10 @@ export function useChat({ tabId, slug, onSend, onFinish }: UseChatOpts) {
       p.onMessage.addListener(onEvent);
       p.onDisconnect.addListener(() => {
         portRef.current = null;
+        const active = activeSlugRef.current;
+        if (active) {
+          setErrorsBySlug((prev) => ({ ...prev, [active]: 'Arka plan bağlantısı koptu. Tekrar dene.' }));
+        }
         activeSlugRef.current = null;
         setActiveSlug(null);
         setStream(null);
@@ -148,7 +152,7 @@ export function useChat({ tabId, slug, onSend, onFinish }: UseChatOpts) {
   /** Sohbet silinirken bu sorunun çalışan cevabı varsa önce durdurur ve hata/tekrar durumunu temizler. */
   const resetSlug = useCallback((targetSlug: string) => {
     if (activeSlugRef.current === targetSlug) {
-      portRef.current?.postMessage({ type: 'stop' } satisfies ChatRequest);
+      portRef.current?.postMessage({ type: 'stop', discard: true } satisfies ChatRequest);
     }
     setErrorsBySlug((prev) => omitKey(prev, targetSlug));
     setLastReqBySlug((prev) => omitKey(prev, targetSlug));

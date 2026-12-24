@@ -57,6 +57,7 @@ export async function handleChat(
     if (!model) throw new Error('Kurulu model yok. Terminalde: ollama pull gemma4');
 
     const conv = await getConversation(req.slug);
+    if (doneIfAborted()) return;
     const kind = req.kind;
     if (kind === 'build_check' && !conv.build) throw new Error('Birlikte yazma modu açık değil.');
 
@@ -134,8 +135,14 @@ export async function handleChat(
       stopped = true;
     }
 
+    if (signal.aborted && signal.reason === 'discard') {
+      send({ type: 'done' });
+      return;
+    }
+
     const answer = cleanAnswer(raw);
     if (!answer.trim()) {
+      if (!signal.aborted) throw new Error('Model boş cevap verdi. Tekrar dene.');
       send({ type: 'done' });
       return;
     }
@@ -146,6 +153,10 @@ export async function handleChat(
       return;
     }
     const latest = await getConversation(req.slug);
+    if (signal.aborted && signal.reason === 'discard') {
+      send({ type: 'done' });
+      return;
+    }
     if (kind === 'solution') {
       latest.solutionShown = true;
     } else if (kind === 'hint' && !stopped) {
@@ -200,7 +211,8 @@ export function registerChatPort(ready?: Promise<unknown>): void {
 
     port.onMessage.addListener((req: ChatRequest) => {
       if (req.type === 'stop') {
-        controller?.abort();
+        if (req.discard) controller?.abort('discard');
+        else controller?.abort();
         return;
       }
       if (req.type !== 'chat' || controller) return; // aynı anda tek istek

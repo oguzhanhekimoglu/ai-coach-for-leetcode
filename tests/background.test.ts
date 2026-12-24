@@ -57,7 +57,7 @@ const signal = new AbortController().signal;
 /** Ollama'nın tek parça JSON cevabını taklit eder */
 const reply = (o: object) => {
   const f = vi.fn(
-    async () => new Response(JSON.stringify({ message: { content: JSON.stringify(o) }, done: true }) + '\n'),
+    async () => new Response(`${JSON.stringify({ message: { content: JSON.stringify(o) }, done: true })}\n`),
   );
   vi.stubGlobal('fetch', f);
   return f;
@@ -159,7 +159,7 @@ describe('streamChat', () => {
       return new Response(
         new ReadableStream({
           start(c) {
-            chunks.forEach((x) => c.enqueue(enc.encode(x)));
+            for (const x of chunks) c.enqueue(enc.encode(x));
             c.close();
           },
         }),
@@ -168,7 +168,9 @@ describe('streamChat', () => {
     vi.stubGlobal('fetch', fetchMock);
     let out = '';
     await streamChat(DEFAULT_SETTINGS, 'm', [], new AbortController().signal, {
-      token: (t) => (out += t),
+      token: (t) => {
+        out += t;
+      },
       thinking: () => {},
     });
     return { out, body: JSON.parse(fetchMock.mock.calls[0][1].body as string) };
@@ -215,11 +217,31 @@ describe('ensurePlan cooldown', () => {
       },
     });
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const planReply = {
+      ...plan,
+      steps: undefined,
+      solution_code: 'class Solution:\n    def f(self):\n        seen = {}\n        return []',
+    };
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response('{"message":{"content":"not-json"},"done":true}\n'))
       .mockResolvedValueOnce(
-        new Response(`${JSON.stringify({ message: { content: JSON.stringify(plan) }, done: true })}\n`),
+        new Response(`${JSON.stringify({ message: { content: JSON.stringify(planReply) }, done: true })}\n`),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          `${JSON.stringify({
+            message: {
+              content: JSON.stringify({
+                steps: [
+                  { goal: 'Sözlük kur', end_line: 3 },
+                  { goal: 'Sonucu döndür', end_line: 4 },
+                ],
+              }),
+            },
+            done: true,
+          })}\n`,
+        ),
       );
     vi.stubGlobal('fetch', fetchMock);
 
@@ -233,11 +255,131 @@ describe('ensurePlan cooldown', () => {
     expect(cooled).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    // force=true bekleme süresini atlar ve planı üretir.
+    // force=true bekleme süresini atlar ve iki çağrıda (plan + adım bölme) planı üretir.
     const forced = await ensurePlan(slug, ctx, DEFAULT_SETTINGS, 'm', signal, () => {}, true);
     expect(forced).not.toBeNull();
     expect(forced!.approach_name).toBe('hash map');
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(forced!.steps).toEqual([
+      { goal: 'Sözlük kur', code: 'seen = {}' },
+      { goal: 'Sonucu döndür', code: 'return []' },
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     warnSpy.mockRestore();
+  });
+
+  it('still yields full step coverage when splitSteps returns unparseable JSON', async () => {
+    const store = new Map<string, unknown>();
+    vi.stubGlobal('chrome', {
+      storage: {
+        local: {
+          get: async (k: string) => (store.has(k) ? { [k]: store.get(k) } : {}),
+          set: async (items: Record<string, unknown>) => {
+            for (const [k, v] of Object.entries(items)) store.set(k, v);
+          },
+          remove: async () => {},
+        },
+      },
+    });
+    const solution = [
+      'class Solution:',
+      '    def twoSum(self, nums, target):',
+      '        seen = {}',
+      '        for i, x in enumerate(nums):',
+      '            if target - x in seen:',
+      '                return [seen[target - x], i]',
+      '            seen[x] = i',
+      '        return []',
+    ].join('\n');
+    const planReply = { ...plan, steps: undefined, solution_code: solution };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(`${JSON.stringify({ message: { content: JSON.stringify(planReply) }, done: true })}\n`),
+      )
+      .mockResolvedValueOnce(new Response('{"message":{"content":"bozuk-json"},"done":true}\n'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await ensurePlan('plan-split-fallback', ctx, DEFAULT_SETTINGS, 'm', signal, () => {});
+    expect(res).not.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const joined = res!.steps.flatMap((s) => s.code.split('\n')).filter((l) => l.trim());
+    expect(joined).toEqual([
+      'seen = {}',
+      'for i, x in enumerate(nums):',
+      '    if target - x in seen:',
+      '        return [seen[target - x], i]',
+      '    seen[x] = i',
+      'return []',
+    ]);
+  });
+});
+
+describe('ensurePlan abort', () => {
+  it('does not save a plan if signal is aborted before splitSteps', async () => {
+    const store = new Map<string, unknown>();
+    const setMock = vi.fn(async (items: Record<string, unknown>) => {
+      for (const [k, v] of Object.entries(items)) store.set(k, v);
+    });
+    vi.stubGlobal('chrome', {
+      storage: {
+        local: {
+          get: async (k: string) => (store.has(k) ? { [k]: store.get(k) } : {}),
+          set: setMock,
+          remove: async () => {},
+        },
+      },
+    });
+
+    const controller = new AbortController();
+    const fetchMock = vi.fn(async () => {
+      // Yanıt tamamlanırken (ör. sohbet silinince) istek iptal edilmiş olsun.
+      controller.abort('discard');
+      const body = `${JSON.stringify({ message: { content: JSON.stringify(plan) }, done: true })}\n`;
+      return new Response(body);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const slug = 'plan-aborted';
+    const res = await ensurePlan(slug, ctx, DEFAULT_SETTINGS, 'm', controller.signal, () => {});
+    expect(res).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(setMock).not.toHaveBeenCalled();
+    expect(store.size).toBe(0);
+  });
+
+  it('does not save a plan if signal is aborted during splitSteps', async () => {
+    const store = new Map<string, unknown>();
+    const setMock = vi.fn(async (items: Record<string, unknown>) => {
+      for (const [k, v] of Object.entries(items)) store.set(k, v);
+    });
+    vi.stubGlobal('chrome', {
+      storage: {
+        local: {
+          get: async (k: string) => (store.has(k) ? { [k]: store.get(k) } : {}),
+          set: setMock,
+          remove: async () => {},
+        },
+      },
+    });
+
+    const controller = new AbortController();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(`${JSON.stringify({ message: { content: JSON.stringify(plan) }, done: true })}\n`),
+      )
+      .mockImplementationOnce(async () => {
+        controller.abort('discard');
+        const content = JSON.stringify({ steps: [{ goal: 'a', end_line: 1 }] });
+        return new Response(`${JSON.stringify({ message: { content }, done: true })}\n`);
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const slug = 'plan-aborted-split';
+    const res = await ensurePlan(slug, ctx, DEFAULT_SETTINGS, 'm', controller.signal, () => {});
+    expect(res).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(setMock).not.toHaveBeenCalled();
+    expect(store.size).toBe(0);
   });
 });

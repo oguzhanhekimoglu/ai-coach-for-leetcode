@@ -8,6 +8,13 @@
 **Resmî değildir.** LeetCode ile bağlantısı yoktur ve LeetCode tarafından onaylanmamıştır. "LeetCode" adı ve
 soru metinleri sahiplerine aittir.
 
+<p>
+  <img src="docs/panel-light.jpg" width="300" alt="Açık temada yan panel: hata ayıklama ipucu, kısa kod ve ipucu seviyeleri">
+  <img src="docs/panel-dark.jpg" width="300" alt="Aynı panel koyu temada">
+</p>
+
+Ekran görüntülerinde örnek veri kullanıldı.
+
 ## Nasıl çalışır?
 
 1. **Gizli analiz.** Model ilk istekte soruyu bir kez çözer ve planını saklar. Sonraki ipuçları bu plana dayanır.
@@ -23,6 +30,7 @@ soru metinleri sahiplerine aittir.
    onaylarsan gösterilir.
 
 Üç kodlama seviyesi vardır. **Birlikte yazalım** modu çözümü küçük adımlara böler ve her adımda kodunu kontrol eder.
+Sohbetler soru başına saklanır ve Markdown olarak dışa aktarılabilir.
 
 ## Kurulum
 
@@ -47,7 +55,8 @@ ollama pull gemma4:12b
   yarışmaya ait olduğunu anlayamaz.
 - Senin yerine kod göndermez, çalıştırmaz ya da değiştirmez.
 - Yalnızca açık olan soru sayfasını okur, LeetCode'a istek atmaz. Toplu veri çekmez.
-- Soru, kod ve sonuçlar ayarlardaki Ollama adresine gider (varsayılan `localhost`). Ollama'nın `cloud`
+- Soru, kod ve sonuçlar yalnızca kendi bilgisayarındaki Ollama'ya gider; ayarlar sadece `localhost` ve
+  `127.0.0.1` adreslerini kabul eder. Geçmişi ayarlardan silebilirsin. Ollama'nın `cloud`
   modellerinden birini kendin seçersen veri Ollama sunucularına gönderilir.
 
 ## Sınırlar

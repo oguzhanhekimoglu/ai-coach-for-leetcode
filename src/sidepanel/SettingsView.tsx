@@ -189,7 +189,6 @@ export function SettingsView({ health, onClose }: { health: HealthResult | null;
           <div class="row">
             <button
               type="button"
-              disabled={!convCount}
               onClick={() => {
                 setClearedAll(false);
                 setConfirmClearAll(true);
@@ -200,8 +199,8 @@ export function SettingsView({ health, onClose }: { health: HealthResult | null;
             {clearedAll && <span class="ok">✓ Tüm geçmiş silindi</span>}
           </div>
         ) : (
-          <div class="confirm" role="region" aria-label="Tüm geçmişi silme onayı">
-            <span>Tüm kayıtlı sohbetler ve soru analizleri kalıcı olarak silinsin mi?</span>
+          <section class="confirm" aria-label="Tüm geçmişi silme onayı">
+            <span>Tüm kayıtlı sohbetler, soru analizleri ve test sonuçları kalıcı olarak silinsin mi?</span>
             <button
               type="button"
               class="danger"
@@ -217,7 +216,7 @@ export function SettingsView({ health, onClose }: { health: HealthResult | null;
             <button type="button" onClick={() => setConfirmClearAll(false)}>
               Vazgeç
             </button>
-          </div>
+          </section>
         )}
       </section>
 

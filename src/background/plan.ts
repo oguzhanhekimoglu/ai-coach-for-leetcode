@@ -5,6 +5,7 @@
 import { getPlan, savePlan } from '../shared/storage';
 import type { PageContext, Plan, Settings } from '../shared/types';
 import { type OllamaMessage, streamChat } from './ollama';
+import { splitSteps } from './steps';
 
 const PLAN_SCHEMA = {
   type: 'object',
@@ -15,14 +16,6 @@ const PLAN_SCHEMA = {
     time_complexity: { type: 'string' },
     space_complexity: { type: 'string' },
     pitfalls: { type: 'array', items: { type: 'string' } },
-    steps: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: { goal: { type: 'string' }, code: { type: 'string' } },
-        required: ['goal', 'code'],
-      },
-    },
     solution_code: { type: 'string' },
   },
   required: [
@@ -32,7 +25,6 @@ const PLAN_SCHEMA = {
     'time_complexity',
     'space_complexity',
     'pitfalls',
-    'steps',
     'solution_code',
   ],
 };
@@ -47,9 +39,6 @@ Fields:
 - naive_approach: the obvious brute force and why it is too slow for the constraints.
 - time_complexity / space_complexity: of the optimal solution, e.g. "O(n)".
 - pitfalls: 2-5 concrete edge cases or common bugs for THIS problem (mention specific inputs).
-- steps: 4-8 small incremental steps to write the solution from scratch, in order. Each step has
-  "goal" (one sentence, what this step achieves and why) and "code" (the 1-4 lines added in that step).
-  Concatenating the steps' code must give the full solution.
 - solution_code: the complete, correct solution in the requested language, using the exact
   class/function signature LeetCode provides. No explanations inside, minimal comments.`;
 
@@ -76,12 +65,10 @@ function userPrompt(ctx: PageContext, lang: string): string {
   return `Language: ${langName(lang)}\n\nProblem ${q.id}. ${q.title} (${q.difficulty})\n\n${q.content.slice(0, 6000)}${sig}`;
 }
 
-function valid(p: Partial<Plan>): p is Omit<Plan, 'lang' | 'model' | 'createdAt'> {
+function valid(p: Partial<Plan>): p is Omit<Plan, 'lang' | 'model' | 'createdAt' | 'steps'> {
   return (
     typeof p.solution_code === 'string' &&
     p.solution_code.trim().length > 0 &&
-    Array.isArray(p.steps) &&
-    p.steps.length > 0 &&
     typeof p.key_insight === 'string'
   );
 }
@@ -135,11 +122,17 @@ export async function ensurePlan(
         think: s.deepAnalysis,
       },
     );
+    // Üretim sırasında sohbet silinip istek iptal edildiyse planı kaydetme.
+    if (signal.aborted) return null;
     if (!out.trim()) throw new Error('Model boş cevap döndü (token sınırı düşünmeye harcanmış olabilir)');
     const parsed = JSON.parse(out) as Partial<Plan>;
     if (!valid(parsed)) throw new Error('Plan eksik alanlar içeriyor');
+    if (signal.aborted) return null;
+    const steps = await splitSteps(parsed.solution_code, lang, s, model, signal);
+    if (signal.aborted) return null;
     const plan: Plan = {
       ...parsed,
+      steps,
       pitfalls: parsed.pitfalls ?? [],
       naive_approach: parsed.naive_approach ?? '',
       approach_name: parsed.approach_name ?? '',

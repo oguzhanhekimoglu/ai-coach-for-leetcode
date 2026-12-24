@@ -33,9 +33,9 @@ All persisted data is stored locally in your browser via `chrome.storage.local` 
 
 - Requests go only to the Ollama address configured in Settings (`http://localhost:11434` by default).
 - With a local Ollama model on `localhost`, your data stays on your machine.
-- If you point Settings to a remote Ollama host or choose an Ollama cloud model (`-cloud` / `:cloud`),
-  Ollama sends the prompt (which includes the problem statement, your code, recent Run/Submit result, and
-  chat history) off your machine to that server or Ollama's servers.
+- The settings accept only `localhost` and `127.0.0.1` addresses.
+- If you choose an Ollama cloud model (`-cloud` / `:cloud`), Ollama sends the prompt (problem statement, your
+  code, recent Run/Submit result and chat history) to its servers. The settings mark these models.
 
 ## Analytics and third parties
 
@@ -43,7 +43,8 @@ There is no analytics, telemetry, crash reporting, advertising, or developer-ope
 
 ## How to delete your data
 
-- **One problem:** Click the trash button (`🗑`) in the side panel header to delete that problem's
-  conversation and hidden analysis.
-- **All data:** Remove the extension in `chrome://extensions`, which deletes all of its
-  `chrome.storage.local` data, or run `chrome.storage.local.clear()` in the extension's DevTools console.
+- **One problem:** Click the trash button in the side panel header to delete that problem's conversation and
+  hidden analysis.
+- **Everything except settings:** Use **Tüm geçmişi sil** (delete all history) in the settings.
+- **Everything:** Remove the extension in `chrome://extensions`.
+- Only the 100 most recent conversations are kept; older ones are deleted automatically.

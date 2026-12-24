@@ -62,7 +62,7 @@ const join = (v: unknown): string | undefined => {
 };
 
 function handleCheck(url: string, data: any) {
-  if (!data || data.state !== 'SUCCESS' || isContestUrl(location.href)) return; // PENDING/STARTED → bekle
+  if (data?.state !== 'SUCCESS' || isContestUrl(location.href)) return; // PENDING/STARTED → bekle
   const id = url.match(CHECK_RE)?.[1] ?? '';
   const isRun = id.startsWith('runcode') || String(data.task_name ?? '').includes('RunCode');
   let status: string = data.status_msg ?? 'Bilinmiyor';
