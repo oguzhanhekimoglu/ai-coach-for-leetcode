@@ -13,11 +13,11 @@
 their owner. The interface and the hints are in Turkish.
 
 <p>
-  <img src="docs/panel-light.jpg" width="300" alt="The side panel in light mode with a debugging hint, a short code snippet and the hint ladder">
-  <img src="docs/panel-dark.jpg" width="300" alt="The same panel in dark mode">
+  <img src="docs/hint.png" width="380" alt="Light mode: two hints for a solution that hit the time limit, with the hint ladder at the second level">
+  <img src="docs/build.png" width="380" alt="Dark mode: write it together, step 2 of 6, with a short snippet and one task">
 </p>
 
-Screenshots use sample data.
+The replies shown are unedited `gemma4:12b` output from the [test scenarios](scripts/dev/scenarios.ts).
 
 ## How it works
 
@@ -74,7 +74,8 @@ The problem, your code and your results go to Ollama on your own machine; the se
 
 ## Limitations
 
-- Hints come from a small local model and can be wrong.
+- Hints come from a small local model and can be wrong. On hard problems it sometimes misreads your code or treats
+  a bug as a wrong approach.
 - A 12B model does not fully fit in 8 GB of VRAM, so replies are slow there. Lower `num_ctx` or pick a smaller model.
 - The extension depends on LeetCode's page and can break when the site changes.
 - If Ollama answers with 403, set `OLLAMA_ORIGINS=chrome-extension://*` and restart it.
