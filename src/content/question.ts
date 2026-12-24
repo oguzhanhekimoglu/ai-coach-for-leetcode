@@ -1,5 +1,5 @@
 /** Soru metnini açık sayfadan okur. LeetCode'a hiçbir ek istek atmaz. */
-import { QuestionInfo } from '../shared/types';
+import type { QuestionInfo } from '../shared/types';
 
 export function htmlToText(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html');

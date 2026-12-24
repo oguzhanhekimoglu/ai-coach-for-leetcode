@@ -3,8 +3,8 @@
  * Sonraki tüm ipuçları bu plana dayanır (somut ve doğru olsunlar diye). Kullanıcıya gösterilmez.
  */
 import { getPlan, savePlan } from '../shared/storage';
-import { PageContext, Plan, Settings } from '../shared/types';
-import { OllamaMessage, streamChat } from './ollama';
+import type { PageContext, Plan, Settings } from '../shared/types';
+import { type OllamaMessage, streamChat } from './ollama';
 
 const PLAN_SCHEMA = {
   type: 'object',
@@ -66,7 +66,7 @@ const LANG_NAMES: Record<string, string> = {
   swift: 'Swift',
   c: 'C',
 };
-export const langName = (id: string | null) => (id ? LANG_NAMES[id] ?? id : 'Python 3');
+export const langName = (id: string | null) => (id ? (LANG_NAMES[id] ?? id) : 'Python 3');
 
 function userPrompt(ctx: PageContext, lang: string): string {
   const q = ctx.question!;
@@ -127,7 +127,12 @@ export async function ensurePlan(
           if (++n % 10 === 0) onProgress(n);
         },
       },
-      { format: PLAN_SCHEMA, temperature: 0.2, numPredict: s.deepAnalysis ? 12000 : 3000, think: s.deepAnalysis },
+      {
+        format: PLAN_SCHEMA,
+        temperature: 0.2,
+        numPredict: s.deepAnalysis ? 12000 : 3000,
+        think: s.deepAnalysis,
+      },
     );
     if (!out.trim()) throw new Error('Model boş cevap döndü (token sınırı düşünmeye harcanmış olabilir)');
     const parsed = JSON.parse(out) as Partial<Plan>;

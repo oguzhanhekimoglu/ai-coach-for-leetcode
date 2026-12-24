@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pickModel, streamChat } from '../src/background/ollama';
 import { diagnose, hasBody, isStepDone } from '../src/background/judge';
+import { pickModel, streamChat } from '../src/background/ollama';
 import { buildMessages, planNotes, suggestTrack } from '../src/background/prompts';
 import { prepareTurn } from '../src/background/turn';
 import { emptyConversation } from '../src/shared/storage';
-import { DEFAULT_SETTINGS, PageContext, Plan } from '../src/shared/types';
+import { DEFAULT_SETTINGS, type PageContext, type Plan } from '../src/shared/types';
 
 const ctx: PageContext = {
   slug: 'sample',
@@ -13,7 +13,10 @@ const ctx: PageContext = {
   lang: 'python',
   lastResult: null,
 };
-const result = (status: string): PageContext => ({ ...ctx, lastResult: { kind: 'run', status, ts: Date.now() } });
+const result = (status: string): PageContext => ({
+  ...ctx,
+  lastResult: { kind: 'run', status, ts: Date.now() },
+});
 const plan: Plan = {
   lang: 'python',
   approach_name: 'hash map',
@@ -52,7 +55,9 @@ describe('suggestTrack', () => {
 const signal = new AbortController().signal;
 /** Ollama'nın tek parça JSON cevabını taklit eder */
 const reply = (o: object) => {
-  const f = vi.fn(async () => new Response(JSON.stringify({ message: { content: JSON.stringify(o) }, done: true }) + '\n'));
+  const f = vi.fn(
+    async () => new Response(JSON.stringify({ message: { content: JSON.stringify(o) }, done: true }) + '\n'),
+  );
   vi.stubGlobal('fetch', f);
   return f;
 };
@@ -64,7 +69,16 @@ const withRequest = (kind: 'hint' | 'build_check') => {
 
 describe('prompts', () => {
   it('sends numbered code and the level rule', () => {
-    const m = buildMessages({ conv: withRequest('hint'), kind: 'hint', ctx, plan, settings: DEFAULT_SETTINGS, track: 'approach', level: 1, inBuild: false });
+    const m = buildMessages({
+      conv: withRequest('hint'),
+      kind: 'hint',
+      ctx,
+      plan,
+      settings: DEFAULT_SETTINGS,
+      track: 'approach',
+      level: 1,
+      inBuild: false,
+    });
     expect(m.at(-1)!.content).toContain('1| for i in nums:');
     expect(m.at(-1)!.content).toContain('Seviye 1 (Yön)');
   });
@@ -88,14 +102,18 @@ describe('judge', () => {
   it('skips the model when the situation is certain', async () => {
     const f = reply({ track: 'debug' });
     expect(await diagnose({ ...ctx, code: '' }, plan, DEFAULT_SETTINGS, 'm', signal)).toBe('approach');
-    expect(await diagnose(result('Time Limit Exceeded'), plan, DEFAULT_SETTINGS, 'm', signal)).toBe('optimize');
+    expect(await diagnose(result('Time Limit Exceeded'), plan, DEFAULT_SETTINGS, 'm', signal)).toBe(
+      'optimize',
+    );
     expect(f).not.toHaveBeenCalled();
   });
 
   it('rejects a step whose evidence is not in the code', async () => {
     reply({ evidence_line: 'seen = dict()', done: true });
     expect(await isStepDone('def f():\n    x = 1', plan.steps[0], DEFAULT_SETTINGS, 'm', signal)).toBe(false);
-    expect(await isStepDone('def f():\n    seen = dict()', plan.steps[0], DEFAULT_SETTINGS, 'm', signal)).toBe(true);
+    expect(
+      await isStepDone('def f():\n    seen = dict()', plan.steps[0], DEFAULT_SETTINGS, 'm', signal),
+    ).toBe(true);
   });
 });
 
@@ -104,7 +122,15 @@ describe('build mode', () => {
     reply({ evidence_line: '', done: false });
     const conv = withRequest('build_check');
     conv.build = { step, total: 2 };
-    const turn = await prepareTurn({ conv, kind: 'build_check', ctx: { ...ctx, code }, plan, settings: DEFAULT_SETTINGS, model: 'm', signal });
+    const turn = await prepareTurn({
+      conv,
+      kind: 'build_check',
+      ctx: { ...ctx, code },
+      plan,
+      settings: DEFAULT_SETTINGS,
+      model: 'm',
+      signal,
+    });
     return { conv, text: turn.messages.at(-1)!.content };
   };
 
@@ -140,12 +166,19 @@ describe('streamChat', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
     let out = '';
-    await streamChat(DEFAULT_SETTINGS, 'm', [], new AbortController().signal, { token: (t) => (out += t), thinking: () => {} });
+    await streamChat(DEFAULT_SETTINGS, 'm', [], new AbortController().signal, {
+      token: (t) => (out += t),
+      thinking: () => {},
+    });
     return { out, body: JSON.parse(fetchMock.mock.calls[0][1].body as string) };
   };
 
   it('joins NDJSON split across chunks, with thinking off', async () => {
-    const { out, body } = await run(['{"message":{"content":"Mer', 'haba"}}\n{"message":{"content":"!"}}\n', '{"done":true}\n']);
+    const { out, body } = await run([
+      '{"message":{"content":"Mer',
+      'haba"}}\n{"message":{"content":"!"}}\n',
+      '{"done":true}\n',
+    ]);
     expect(out).toBe('Merhaba!');
     expect(body.think).toBe(false);
   });

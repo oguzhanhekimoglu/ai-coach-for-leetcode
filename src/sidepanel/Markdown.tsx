@@ -1,4 +1,4 @@
-import { ComponentChildren } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 
 type Part = { type: 'text'; value: string } | { type: 'code'; lang: string; value: string };
@@ -21,8 +21,10 @@ function splitFences(text: string): Part[] {
 
 function inline(s: string): ComponentChildren[] {
   return s.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g).map((tok, i) => {
-    if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 1) return <code key={i}>{tok.slice(1, -1)}</code>;
-    if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 3) return <strong key={i}>{tok.slice(2, -2)}</strong>;
+    if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 1)
+      return <code key={i}>{tok.slice(1, -1)}</code>;
+    if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 3)
+      return <strong key={i}>{tok.slice(2, -2)}</strong>;
     return tok;
   });
 }
@@ -33,7 +35,12 @@ function TextBlock({ value }: { value: string }) {
       {value.split('\n').map((line, i) => {
         if (!line.trim()) return <div key={i} class="md-gap" />;
         const h = line.match(/^#{1,6}\s+(.*)/);
-        if (h) return <div key={i} class="md-h">{inline(h[1])}</div>;
+        if (h)
+          return (
+            <div key={i} class="md-h">
+              {inline(h[1])}
+            </div>
+          );
         const li = line.match(/^(\s*)([-*•]|\d+[.)])\s+(.*)/);
         if (li) {
           const bullet = /\d/.test(li[2]) ? li[2] : '•';

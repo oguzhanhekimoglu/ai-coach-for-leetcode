@@ -1,4 +1,4 @@
-import { Conversation, DEFAULT_SETTINGS, Plan, RunResult, Settings } from './types';
+import { type Conversation, DEFAULT_SETTINGS, type Plan, type RunResult, type Settings } from './types';
 
 const SETTINGS_KEY = 'settings';
 export const chatKey = (slug: string) => `chat:${slug}`;

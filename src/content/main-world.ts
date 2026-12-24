@@ -4,7 +4,7 @@
  * - Run/Submit sonuçlarını (/submissions/detail/<id>/check/) fetch/XHR üzerinden yakalar
  * Content script ile window.postMessage üzerinden konuşur.
  */
-import { RunResult, SRC_CS, SRC_MAIN } from '../shared/types';
+import { type RunResult, SRC_CS, SRC_MAIN } from '../shared/types';
 import { isContestUrl } from '../shared/url';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -33,7 +33,10 @@ function readEditor(): { code: string | null; lang: string | null } {
   // Yedek: DOM (sanallaştırma yüzünden uzun kodlarda eksik olabilir)
   const lines = document.querySelectorAll('.monaco-editor .view-lines .view-line');
   if (lines.length) {
-    return { code: Array.from(lines, (l) => (l.textContent ?? '').replace(/ /g, ' ')).join('\n'), lang: null };
+    return {
+      code: Array.from(lines, (l) => (l.textContent ?? '').replace(/ /g, ' ')).join('\n'),
+      lang: null,
+    };
   }
   return { code: null, lang: null };
 }

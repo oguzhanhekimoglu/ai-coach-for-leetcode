@@ -1,18 +1,18 @@
 import {
-  ChatMessage,
-  Conversation,
+  type ChatMessage,
+  type Conversation,
   MAX_HINT_LEVEL,
-  PageContext,
-  Plan,
-  RequestKind,
-  RunResult,
-  Settings,
+  type PageContext,
+  type Plan,
+  type RequestKind,
+  type RunResult,
+  type Settings,
   SKILLS,
-  Skill,
-  Track,
+  type Skill,
   TRACKS,
+  type Track,
 } from '../shared/types';
-import { OllamaMessage } from './ollama';
+import type { OllamaMessage } from './ollama';
 import { langName } from './plan';
 
 /*
@@ -89,7 +89,10 @@ export function planNotes(plan: Plan | null, track: Track, level: number): strin
   } else {
     if (level >= 1) out.push(`Anahtar gözlem: ${plan.key_insight}`);
     if (level >= 2) {
-      out.push(`Yaklaşım: ${plan.approach_name}`, `Hedef karmaşıklık: zaman ${plan.time_complexity}, alan ${plan.space_complexity}`);
+      out.push(
+        `Yaklaşım: ${plan.approach_name}`,
+        `Hedef karmaşıklık: zaman ${plan.time_complexity}, alan ${plan.space_complexity}`,
+      );
     }
   }
   if (level >= 3) out.push(`Referans çözüm (${langName(plan.lang)}):\n\`\`\`\n${plan.solution_code}\n\`\`\``);
@@ -97,14 +100,21 @@ export function planNotes(plan: Plan | null, track: Track, level: number): strin
 }
 
 export function buildSystemPrompt(ctx: PageContext | null, s: Settings): string {
-  return [ROLE, rules(SKILLS[s.skill].codeLines), SKILL_RULES[s.skill], FORMAT, EXAMPLE, questionBlock(ctx)].join('\n\n');
+  return [
+    ROLE,
+    rules(SKILLS[s.skill].codeLines),
+    SKILL_RULES[s.skill],
+    FORMAT,
+    EXAMPLE,
+    questionBlock(ctx),
+  ].join('\n\n');
 }
 
 // ---------- seviye kuralları ----------
 const LEVEL_RULES: Record<Track, [string, string, string, string]> = {
   approach: [
     'Soruyu doğru anlamasını sağla: girdi/çıktı, kısıtlar ya da küçük bir örneği elle çözdür. Algoritma/veri yapısı ADI VERME. Kod: sadece sözdizimi/dil temeli ya da örneği elle izlemeye yardımcı bir şey.',
-    "Plandaki anahtar gözleme götüren somut bir soru sor ya da örnek girdi üzerinde fark ettir. Algoritmanın/veri yapısının ADINI SÖYLEME. Kod: algoritmayı ele vermeyen bir kavram örneği olabilir.",
+    'Plandaki anahtar gözleme götüren somut bir soru sor ya da örnek girdi üzerinde fark ettir. Algoritmanın/veri yapısının ADINI SÖYLEME. Kod: algoritmayı ele vermeyen bir kavram örneği olabilir.',
     'Yaklaşımı/veri yapısını adıyla söyle, örnek girdi üzerinde neden işe yaradığını göster ve hedef karmaşıklığı söyle. Kod: tekniği FARKLI bir örnekte gösteren kavram örneği.',
     'Çözümün iskeletini ver: yapı belli, kritik satırlar ___ ya da TODO olarak boş (en fazla 12 satır). Her boşluğun ne yapması gerektiğini bir cümleyle söyle.',
   ],
@@ -135,7 +145,9 @@ function stateBlock(ctx: PageContext | null, s: Settings): string {
       .split('\n')
       .map((l, i) => `${String(i + 1).padStart(3)}| ${l}`)
       .join('\n');
-    parts.push(`## Kullanıcının şu anki kodu (${langName(ctx.lang)}, satır numaralı)\n\`\`\`\n${numbered}\n\`\`\``);
+    parts.push(
+      `## Kullanıcının şu anki kodu (${langName(ctx.lang)}, satır numaralı)\n\`\`\`\n${numbered}\n\`\`\``,
+    );
   } else {
     parts.push('## Kullanıcının kodu: boş.');
   }
@@ -185,7 +197,8 @@ Ardından yaklaşımı ve karmaşıklığı 2-4 cümleyle anlat. Kullanıcının
 /** step: adım kontrolünden SONRAKİ konum. */
 function buildRules(plan: Plan, step: number, kind: RequestKind, skill: Skill, stepDone?: boolean): string {
   const total = plan.steps.length;
-  const head = '# BU CEVABIN KURALI: BİRLİKTE YAZMA MODU\nÇözümü kullanıcıyla küçük adımlarla birlikte yazıyorsunuz.';
+  const head =
+    '# BU CEVABIN KURALI: BİRLİKTE YAZMA MODU\nÇözümü kullanıcıyla küçük adımlarla birlikte yazıyorsunuz.';
   if (step >= total) {
     return `${head}\nTüm adımlar tamamlandı. Kısaca tebrik et, yazdığı kodun nasıl çalıştığını 2 cümleyle özetle ve Run ile test etmesini iste. Yeni kod yazma.`;
   }
@@ -271,7 +284,9 @@ export function buildMessages(a: BuildArgs): OllamaMessage[] {
     ...history.map((m) => ({ role: m.role, content: historyText(m) })),
     {
       role: 'user',
-      content: [stateBlock(a.ctx, a.settings), ...body, `# Kullanıcının mesajı\n${request}`].filter(Boolean).join('\n\n'),
+      content: [stateBlock(a.ctx, a.settings), ...body, `# Kullanıcının mesajı\n${request}`]
+        .filter(Boolean)
+        .join('\n\n'),
     },
   ];
 }

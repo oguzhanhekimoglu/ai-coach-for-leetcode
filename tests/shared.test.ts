@@ -16,7 +16,9 @@ describe('contest lock', () => {
 
   it('allows ordinary problem pages', () => {
     expect(isContestUrl('https://leetcode.com/problems/container-with-most-water/')).toBe(false);
-    expect(slugFromUrl('https://leetcode.com/problems/two-sum/description/?envType=daily-question')).toBe('two-sum');
+    expect(slugFromUrl('https://leetcode.com/problems/two-sum/description/?envType=daily-question')).toBe(
+      'two-sum',
+    );
   });
 
   it('ignores other sites and invalid urls', () => {
@@ -36,7 +38,8 @@ describe('cleanAnswer', () => {
 });
 
 describe('code guard', () => {
-  const solution = 'seen = {}\nfor i, x in enumerate(nums):\n    if target - x in seen:\n        return [seen[target - x], i]\n    seen[x] = i';
+  const solution =
+    'seen = {}\nfor i, x in enumerate(nums):\n    if target - x in seen:\n        return [seen[target - x], i]\n    seen[x] = i';
   const base = { level: 0, build: false, skill: 'intermediate' as const, solution };
 
   it('hides the solution below the solution level', () => {

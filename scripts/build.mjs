@@ -1,9 +1,10 @@
 // Builds the extension into dist/.
 // - side panel + background: ES modules (one Vite build)
 // - content scripts: each as a standalone IIFE (content scripts can't import chunks)
-import { build } from 'vite';
+
 import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { build } from 'vite';
 
 const root = resolve(import.meta.dirname, '..');
 const outDir = resolve(root, 'dist');
